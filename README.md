@@ -1,7 +1,8 @@
-# CUDA-by-Example-source-code-for-the-book-s-examples-
-CUDA by Example, written by two senior members of the CUDA software platform team, shows programmers how to employ this new technology.  The authors introduce each area of CUDA development through working examples. 
+# CUDA by Example Source Code
 
-#Table of Contents
+Source code for the examples from *CUDA by Example: An Introduction to General-Purpose GPU Programming* by Jason Sanders and Edward Kandrot.
+
+## Table of Contents
 
 - Why CUDA? Why Now?
 - Getting Started
@@ -16,17 +17,12 @@ CUDA by Example, written by two senior members of the CUDA software platform tea
 - CUDA C on Multiple GPUs
 - The Final Countdown
 
+## Authors
 
-#Authors
+Jason Sanders is a senior software engineer in NVIDIA's CUDA Platform Group, helped develop early releases of CUDA system software, and contributed to the OpenCL 1.0 Specification. He has held positions at ATI Technologies, Apple, and Novell.
 
-Jason Sanders is a senior software engineer in NVIDIA’s CUDA Platform Group, helped develop early releases of CUDA system software and contributed to the OpenCL 1.0 Specification, an industry standard for heterogeneous computing. He has held positions at ATI Technologies, Apple, and Novell.
+Edward Kandrot is a senior software engineer on NVIDIA's CUDA Algorithms team with over twenty years of industry experience optimizing code performance at firms including Adobe, Microsoft, Google, and Autodesk.
 
-Edward Kandrot is a senior software engineer on NVIDIA’s CUDA Algorithms team, has more than twenty years of industry experience optimizing code performance for firms including Adobe, Microsoft, Google, and Autodesk.
+![CUDA by Example book cover](https://github.com/CodedK/CUDA-by-Example-source-code-for-the-book-s-examples-/blob/master/Pearson_CUDA_BookCover.jpg)
 
-
-
-
-![CUDA-by-Example](https://github.com/CodedK/CUDA-by-Example-source-code-for-the-book-s-examples-/blob/master/Pearson_CUDA_BookCover.jpg)
-
-
-https://developer.nvidia.com/cuda-example
+Original resource page: https://developer.nvidia.com/cuda-example
