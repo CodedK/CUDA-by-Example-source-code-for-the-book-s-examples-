@@ -70,15 +70,15 @@ void verify_table( const Table &table ) {
         while (current != NULL) {
             ++count;
             if (hash( current->key, table.count ) != i)
-                printf( "%d hashed to %ld, but was located at %ld\n",
+                printf( "%u hashed to %zu, but was located at %zu\n",
                         current->key,
                         hash( current->key, table.count ), i );
             current = current->next;
         }
     }
-    if (count != ELEMENTS)
-        printf( "%d elements found in hash table.  Should be %ld\n",
-                count, ELEMENTS );
+    if ((size_t)count != ELEMENTS)
+        printf( "%d elements found in hash table.  Should be %zu\n",
+                count, (size_t)ELEMENTS );
     else
         printf( "All %d elements found in hash table.\n", count);
 }

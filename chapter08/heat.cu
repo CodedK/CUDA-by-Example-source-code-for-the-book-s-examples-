@@ -16,24 +16,35 @@
 
 #include "../common/book.h"
 #include "../common/gpu_anim.h"
+#include <string.h>
 
 #define DIM 1024
 #define MAX_TEMP 1.0f
 #define MIN_TEMP 0.0001f
 #define SPEED   0.25f
 
-// these exist on the GPU side
-texture<float>  texConstSrc;
-texture<float>  texIn;
-texture<float>  texOut;
+static cudaTextureObject_t create_texture_1d( float *devPtr, size_t sizeBytes ) {
+    cudaResourceDesc resDesc;
+    memset( &resDesc, 0, sizeof(resDesc) );
+    resDesc.resType = cudaResourceTypeLinear;
+    resDesc.res.linear.devPtr = devPtr;
+    resDesc.res.linear.desc = cudaCreateChannelDesc<float>();
+    resDesc.res.linear.sizeInBytes = sizeBytes;
 
+    cudaTextureDesc texDesc;
+    memset( &texDesc, 0, sizeof(texDesc) );
+    texDesc.readMode = cudaReadModeElementType;
 
+    cudaTextureObject_t texObj = 0;
+    HANDLE_ERROR( cudaCreateTextureObject( &texObj, &resDesc, &texDesc, NULL ) );
+    return texObj;
+}
 
 // this kernel takes in a 2-d array of floats
 // it updates the value-of-interest by a scaled value based
 // on itself and its nearest neighbors
 __global__ void blend_kernel( float *dst,
-                              bool dstOut ) {
+                              cudaTextureObject_t texSrc ) {
     // map from threadIdx/BlockIdx to pixel position
     int x = threadIdx.x + blockIdx.x * blockDim.x;
     int y = threadIdx.y + blockIdx.y * blockDim.y;
@@ -49,50 +60,39 @@ __global__ void blend_kernel( float *dst,
     if (y == 0)   top += DIM;
     if (y == DIM-1) bottom -= DIM;
 
-    float   t, l, c, r, b;
-    if (dstOut) {
-        t = tex1Dfetch(texIn,top);
-        l = tex1Dfetch(texIn,left);
-        c = tex1Dfetch(texIn,offset);
-        r = tex1Dfetch(texIn,right);
-        b = tex1Dfetch(texIn,bottom);
+    float t = tex1Dfetch<float>( texSrc, top );
+    float l = tex1Dfetch<float>( texSrc, left );
+    float c = tex1Dfetch<float>( texSrc, offset );
+    float r = tex1Dfetch<float>( texSrc, right );
+    float b = tex1Dfetch<float>( texSrc, bottom );
 
-    } else {
-        t = tex1Dfetch(texOut,top);
-        l = tex1Dfetch(texOut,left);
-        c = tex1Dfetch(texOut,offset);
-        r = tex1Dfetch(texOut,right);
-        b = tex1Dfetch(texOut,bottom);
-    }
     dst[offset] = c + SPEED * (t + b + r + l - 4 * c);
 }
 
-// NOTE - texOffsetConstSrc could either be passed as a
-// parameter to this function, or passed in __constant__ memory
-// if we declared it as a global above, it would be
-// a parameter here: 
-// __global__ void copy_const_kernel( float *iptr,
-//                                    size_t texOffset )
-__global__ void copy_const_kernel( float *iptr ) {
+__global__ void copy_const_kernel( float *iptr,
+                                   cudaTextureObject_t texConstSrc ) {
     // map from threadIdx/BlockIdx to pixel position
     int x = threadIdx.x + blockIdx.x * blockDim.x;
     int y = threadIdx.y + blockIdx.y * blockDim.y;
     int offset = x + y * blockDim.x * gridDim.x;
 
-    float c = tex1Dfetch(texConstSrc,offset);
+    float c = tex1Dfetch<float>( texConstSrc, offset );
     if (c != 0)
         iptr[offset] = c;
 }
 
 // globals needed by the update routine
 struct DataBlock {
-    float           *dev_inSrc;
-    float           *dev_outSrc;
-    float           *dev_constSrc;
+    float               *dev_inSrc;
+    float               *dev_outSrc;
+    float               *dev_constSrc;
+    cudaTextureObject_t texConstSrc;
+    cudaTextureObject_t texIn;
+    cudaTextureObject_t texOut;
 
-    cudaEvent_t     start, stop;
-    float           totalTime;
-    float           frames;
+    cudaEvent_t         start, stop;
+    float               totalTime;
+    float               frames;
 };
 
 void anim_gpu( uchar4* outputBitmap, DataBlock *d, int ticks ) {
@@ -100,20 +100,22 @@ void anim_gpu( uchar4* outputBitmap, DataBlock *d, int ticks ) {
     dim3    blocks(DIM/16,DIM/16);
     dim3    threads(16,16);
 
-    // since tex is global and bound, we have to use a flag to
-    // select which is in/out per iteration
+    // ping-pong between dev_inSrc and dev_outSrc using their texture objects
     volatile bool dstOut = true;
     for (int i=0; i<90; i++) {
-        float   *in, *out;
+        float               *in, *out;
+        cudaTextureObject_t texSrc;
         if (dstOut) {
-            in  = d->dev_inSrc;
-            out = d->dev_outSrc;
+            in     = d->dev_inSrc;
+            out    = d->dev_outSrc;
+            texSrc = d->texIn;
         } else {
-            out = d->dev_inSrc;
-            in  = d->dev_outSrc;
+            out    = d->dev_inSrc;
+            in     = d->dev_outSrc;
+            texSrc = d->texOut;
         }
-        copy_const_kernel<<<blocks,threads>>>( in );
-        blend_kernel<<<blocks,threads>>>( out, dstOut );
+        copy_const_kernel<<<blocks,threads>>>( in, d->texConstSrc );
+        blend_kernel<<<blocks,threads>>>( out, texSrc );
         dstOut = !dstOut;
     }
     float_to_color<<<blocks,threads>>>( outputBitmap,
@@ -132,9 +134,9 @@ void anim_gpu( uchar4* outputBitmap, DataBlock *d, int ticks ) {
 
 // clean up memory allocated on the GPU
 void anim_exit( DataBlock *d ) {
-    HANDLE_ERROR( cudaUnbindTexture( texIn ) );
-    HANDLE_ERROR( cudaUnbindTexture( texOut ) );
-    HANDLE_ERROR( cudaUnbindTexture( texConstSrc ) );
+    HANDLE_ERROR( cudaDestroyTextureObject( d->texIn ) );
+    HANDLE_ERROR( cudaDestroyTextureObject( d->texOut ) );
+    HANDLE_ERROR( cudaDestroyTextureObject( d->texConstSrc ) );
     HANDLE_ERROR( cudaFree( d->dev_inSrc ) );
     HANDLE_ERROR( cudaFree( d->dev_outSrc ) );
     HANDLE_ERROR( cudaFree( d->dev_constSrc ) );
@@ -162,19 +164,11 @@ int main( void ) {
     HANDLE_ERROR( cudaMalloc( (void**)&data.dev_constSrc,
                               imageSize ) );
 
-    HANDLE_ERROR( cudaBindTexture( NULL, texConstSrc,
-                                   data.dev_constSrc,
-                                   imageSize ) );
+    data.texConstSrc = create_texture_1d( data.dev_constSrc, imageSize );
+    data.texIn       = create_texture_1d( data.dev_inSrc, imageSize );
+    data.texOut      = create_texture_1d( data.dev_outSrc, imageSize );
 
-    HANDLE_ERROR( cudaBindTexture( NULL, texIn,
-                                   data.dev_inSrc,
-                                   imageSize ) );
-
-    HANDLE_ERROR( cudaBindTexture( NULL, texOut,
-                                   data.dev_outSrc,
-                                   imageSize ) );
-
-    // intialize the constant data
+    // initialize the constant data
     float *temp = (float*)malloc( imageSize );
     for (int i=0; i<DIM*DIM; i++) {
         temp[i] = 0;

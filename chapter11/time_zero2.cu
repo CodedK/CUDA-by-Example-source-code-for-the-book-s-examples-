@@ -167,7 +167,7 @@ float cuda_host_alloc_test( int size ) {
     dot<<<blocksPerGrid,threadsPerBlock>>>( size, dev_a, dev_b,
                                             dev_partial_c );
 
-    HANDLE_ERROR( cudaThreadSynchronize() );
+    HANDLE_ERROR( cudaDeviceSynchronize() );
     HANDLE_ERROR( cudaEventRecord( stop, 0 ) );
     HANDLE_ERROR( cudaEventSynchronize( stop ) );
     HANDLE_ERROR( cudaEventElapsedTime( &elapsedTime,

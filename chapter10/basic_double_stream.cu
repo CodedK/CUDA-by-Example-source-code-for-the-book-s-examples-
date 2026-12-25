@@ -33,11 +33,13 @@ __global__ void kernel( int *a, int *b, int *c ) {
 
 
 int main( void ) {
-    cudaDeviceProp  prop;
     int whichDevice;
+    int deviceOverlap = 0;
     HANDLE_ERROR( cudaGetDevice( &whichDevice ) );
-    HANDLE_ERROR( cudaGetDeviceProperties( &prop, whichDevice ) );
-    if (!prop.deviceOverlap) {
+    HANDLE_ERROR( cudaDeviceGetAttribute( &deviceOverlap,
+                                          cudaDevAttrGpuOverlap,
+                                          whichDevice ) );
+    if (!deviceOverlap) {
         printf( "Device will not handle overlaps, so no speed up from streams\n" );
         return 0;
     }

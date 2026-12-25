@@ -50,4 +50,4 @@
 #endif //_WIN32
 
 
-#endif //__GL_HELPER_H__'
+#endif //__GL_HELPER_H__

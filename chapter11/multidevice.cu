@@ -66,7 +66,7 @@ struct DataStruct {
 };
 
 
-void* routine( void *pvoidData ) {
+CUT_THREADPROC routine( void *pvoidData ) {
     DataStruct  *data = (DataStruct*)pvoidData;
     HANDLE_ERROR( cudaSetDevice( data->deviceID ) );
 
@@ -114,7 +114,7 @@ void* routine( void *pvoidData ) {
     free( partial_c );
 
     data->returnValue = c;
-    return 0;
+    CUT_THREADEND;
 }
 
 

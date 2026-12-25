@@ -117,15 +117,15 @@ void verify_table( const Table &dev_table ) {
         while (current != NULL) {
             ++count;
             if (hash( current->key, table.count ) != i)
-                printf( "%d hashed to %ld, but was located at %ld\n",
+                printf( "%u hashed to %zu, but was located at %zu\n",
                         current->key,
                         hash(current->key, table.count), i );
             current = current->next;
         }
     }
-    if (count != ELEMENTS)
-        printf( "%d elements found in hash table.  Should be %ld\n",
-                count, ELEMENTS );
+    if ((size_t)count != ELEMENTS)
+        printf( "%d elements found in hash table.  Should be %zu\n",
+                count, (size_t)ELEMENTS );
     else
         printf( "All %d elements found in hash table.\n", count );
 
@@ -141,7 +141,8 @@ int main( void ) {
     unsigned int *dev_keys;
     void         **dev_values;
     HANDLE_ERROR( cudaMalloc( (void**)&dev_keys, SIZE ) );
-    HANDLE_ERROR( cudaMalloc( (void**)&dev_values, SIZE ) );
+    HANDLE_ERROR( cudaMalloc( (void**)&dev_values, ELEMENTS * sizeof(void*) ) );
+    HANDLE_ERROR( cudaMemset( dev_values, 0, ELEMENTS * sizeof(void*) ) );
     HANDLE_ERROR( cudaMemcpy( dev_keys, buffer, SIZE,
                               cudaMemcpyHostToDevice ) );
     // copy the values to dev_values here

@@ -17,6 +17,8 @@
 #ifndef __BOOK_H__
 #define __BOOK_H__
 #include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
 
 static void HandleError( cudaError_t err,
                          const char *file,
@@ -143,8 +145,8 @@ __global__ void float_to_color( uchar4 *optr,
     typedef pthread_t CUTThread;
     typedef void *(*CUT_THREADROUTINE)(void *);
 
-    #define CUT_THREADPROC void
-    #define  CUT_THREADEND
+    #define CUT_THREADPROC void*
+    #define  CUT_THREADEND return NULL
 #endif
 
 //Create thread.

@@ -81,12 +81,8 @@ int main( int argc, char **argv ) {
     prop.minor = 0;
     HANDLE_ERROR( cudaChooseDevice( &dev, &prop ) );
 
-    // tell CUDA which dev we will be using for graphic interop
-    // from the programming guide:  Interoperability with OpenGL
-    //     requires that the CUDA device be specified by
-    //     cudaGLSetGLDevice() before any other runtime calls.
-
-    HANDLE_ERROR( cudaGLSetGLDevice( dev ) );
+    // Set the CUDA device before OpenGL resource registration
+    HANDLE_ERROR( cudaSetDevice( dev ) );
 
     // these GLUT calls need to be made before the other OpenGL
     // calls, else we get a seg fault

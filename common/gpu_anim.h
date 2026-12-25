@@ -53,12 +53,13 @@ struct GPUAnimBitmap {
         prop.major = 1;
         prop.minor = 0;
         HANDLE_ERROR( cudaChooseDevice( &dev, &prop ) );
-        cudaGLSetGLDevice( dev );
+        HANDLE_ERROR( cudaSetDevice( dev ) );
 
         // a bug in the Windows GLUT implementation prevents us from
         // passing zero arguments to glutInit()
         int c=1;
-        char* dummy = "";
+        char dummy_arg[] = "";
+        char* dummy = dummy_arg;
         glutInit( &c, &dummy );
         glutInitDisplayMode( GLUT_DOUBLE | GLUT_RGBA );
         glutInitWindowSize( width, height );
