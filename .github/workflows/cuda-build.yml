@@ -1,0 +1,49 @@
+name: CUDA Build
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+jobs:
+  build-linux-cuda:
+    name: CUDA 12.8 (Ubuntu 24.04)
+    runs-on: ubuntu-24.04
+    container:
+      image: nvidia/cuda:12.8.0-devel-ubuntu24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build tools and OpenGL/FreeGLUT headers
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            cmake \
+            ninja-build \
+            freeglut3-dev \
+            libgl1-mesa-dev \
+            libglu1-mesa-dev
+
+      - name: Check toolchain versions
+        run: |
+          nvcc --version
+          cmake --version
+
+      - name: Build all 36 targets (OpenGL + GLUT)
+        run: |
+          cmake -S . -B build-gl -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CUDA_ARCHITECTURES="75;80;86;89"
+          cmake --build build-gl --parallel
+
+      - name: Build 33 targets (Headless PPM mode, no GLUT)
+        run: |
+          cmake -S . -B build-headless -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCUDA_BY_EXAMPLE_HEADLESS=ON \
+            -DCMAKE_CUDA_ARCHITECTURES="75;80;86;89"
+          cmake --build build-headless --parallel
