@@ -1,0 +1,33 @@
+# Build directories
+build/
+build-*/
+out/
+cmake-build-*/
+
+# Compiled binaries and object files
+*.exe
+*.out
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exp
+*.idb
+
+# Generated headless image outputs
+*.ppm
+output.png
+
+# IDE / editor files
+.vs/
+.vscode/
+.idea/
+CMakeUserPresets.json
+*.suo
+*.user
+
+# Keep vendored Windows GLUT libraries tracked
+!lib/glut32.lib
+!lib/glut64.lib
+!bin/glut32.dll
+!bin/glut64.dll
