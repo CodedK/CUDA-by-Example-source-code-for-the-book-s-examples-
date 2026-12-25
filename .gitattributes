@@ -1,0 +1,8 @@
+# Exclude vendored OpenGL/GLUT headers and Windows binaries from GitHub language stats
+common/GL/** linguist-vendored
+bin/** linguist-vendored
+lib/** linguist-vendored
+
+# Classify documentation assets and notebooks so primary language remains CUDA
+docs/** linguist-documentation
+notebooks/** linguist-documentation
